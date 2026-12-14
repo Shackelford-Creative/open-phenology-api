@@ -38,3 +38,6 @@ In a Claude Code cloud session, `.claude/setup.sh` does this for you and sets
 - Keep `README.md` and `llms.txt` in step with the API, and add user-visible
   changes under Unreleased in `CHANGELOG.md`.
 - One change per pull request.
+- Testing follows the Shackelford Creative testing standard in
+  [TESTING-STANDARD.md](TESTING-STANDARD.md): coverage, unit tests first, CI
+  runners and bug handling.
