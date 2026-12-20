@@ -38,6 +38,18 @@ In a Claude Code cloud session, `.claude/setup.sh` does this for you and sets
 - Keep `README.md` and `llms.txt` in step with the API, and add user-visible
   changes under Unreleased in `CHANGELOG.md`.
 - One change per pull request.
+- Keep all work on local machines up to date on GitHub: commit to a branch
+  and push as you go, and before you stop work on a machine, so nothing
+  exists only locally. Unfinished work goes on a branch, not in uncommitted
+  changes or a local stash. Never push secrets or compiled artifacts to meet
+  this rule. This applies to every repository in the `Shackelford-Creative`
+  organization.
+- Clean up disk space proactively: when you finish a step, remove what it no
+  longer needs (build output, installed dependencies, caches, temporary files,
+  test artifacts, and unused clones or worktrees). Do this only after the work
+  is pushed, and remove only what the work created or what can be rebuilt.
+  Never delete uncommitted work or files someone else created. This applies to
+  every repository in the `Shackelford-Creative` organization.
 - Testing follows the Shackelford Creative testing standard in
   [TESTING-STANDARD.md](TESTING-STANDARD.md): coverage, unit tests first, CI
   runners and bug handling.
