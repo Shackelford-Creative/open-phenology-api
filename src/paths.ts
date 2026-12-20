@@ -14,12 +14,21 @@ const PLACE_KIND = /^(watersheds|ecoregions|parks|urban-areas)$/;
  * @param kind What the code is, for the error message.
  * @param value The code.
  * @param pattern The shape it must have.
+ * @param shown Whether the error repeats the code; `false` for a ZIP code,
+ *   which is never repeated back.
  * @returns The code, unchanged.
  * @throws {RangeError} When the code does not have that shape.
  */
-function check(kind: string, value: string, pattern: RegExp): string {
+function check(
+  kind: string,
+  value: string,
+  pattern: RegExp,
+  shown = true,
+): string {
   if (!pattern.test(value))
-    throw new RangeError(`Invalid ${kind}: ${JSON.stringify(value)}`);
+    throw new RangeError(
+      `Invalid ${kind}${shown ? `: ${JSON.stringify(value)}` : ""}`,
+    );
   return value;
 }
 
@@ -60,13 +69,23 @@ export const countyCode = (value: string): string =>
 export const speciesKey = (value: string): string =>
   check("species key", value, SPECIES);
 /**
- * Checks a 5-digit US ZIP code.
+ * Checks a 5-digit US ZIP code. The error never repeats what was given.
  *
  * @param value The code.
  * @returns The code, unchanged.
  * @throws {RangeError} When it is malformed.
  */
-export const zipCode = (value: string): string => check("ZIP code", value, ZIP);
+export const zipCode = (value: string): string =>
+  check("ZIP code", value, ZIP, false);
+/**
+ * Checks the first three digits of a ZIP code.
+ *
+ * @param value The prefix.
+ * @returns The prefix, unchanged.
+ * @throws {RangeError} When it is not three digits.
+ */
+export const zipPrefix = (value: string): string =>
+  check("ZIP prefix", value, /^\d{3}$/, false);
 /**
  * Checks a place's area code: `huc8-` and a HUC8 code, `eco-` and an
  * `ECO_ID`, or `park-` or `parks-` and an address slug.

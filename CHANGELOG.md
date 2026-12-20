@@ -331,6 +331,9 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
 - A `client.release()` that fails no longer discards a
   `release({ refresh: true })` started while it was failing, which made the
   next call read `current.json` again.
+- A malformed ZIP code or ZIP prefix is a `RangeError` that no longer
+  repeats what was given (`Invalid ZIP code`), so a ZIP code typed with
+  extra characters never reaches an error message or a log.
 
 ## [0.1.0] - 2026-10-13
 

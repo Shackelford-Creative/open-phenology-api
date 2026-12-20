@@ -280,6 +280,11 @@ describe("files", () => {
     expect(await release.zipCounties("99999")).toEqual([]);
     expect(await release.zipCounties("12345")).toEqual([]);
     await expect(release.zipCounties("9990")).rejects.toThrow(RangeError);
+    // A ZIP code is never repeated back, even a malformed one.
+    await expect(release.zipCounties("99901-1234")).rejects.toThrow(
+      /^Invalid ZIP code$/,
+    );
+    expect(() => release.postal("99901")).toThrow(/^Invalid ZIP prefix$/);
     expect(
       Object.keys((await release.postal("999"))?.data.zips ?? {}),
     ).toContain("99901");

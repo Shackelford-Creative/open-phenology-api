@@ -13,6 +13,7 @@ import {
   speciesKey,
   stateCode,
   zipCode,
+  zipPrefix,
 } from "./paths.ts";
 import type { SearchInput, SearchResult } from "./search.ts";
 import type {
@@ -861,12 +862,14 @@ export class Release {
    *
    * @param prefix The first three digits, such as `432`.
    * @returns The ZIP codes, or `null` when none is published for the prefix.
-   * @throws {RangeError} When the prefix is not three digits.
+   * @throws {RangeError} When the prefix is not three digits. The error
+   *   never repeats what was given.
    */
   postal(prefix: string): Promise<PostalFile | null> {
-    if (!/^\d{3}$/.test(prefix))
-      throw new RangeError(`Invalid ZIP prefix: ${JSON.stringify(prefix)}`);
-    return this.#file<PostalFile>(`postal/us/${prefix}.json`, "postal");
+    return this.#file<PostalFile>(
+      `postal/us/${zipPrefix(prefix)}.json`,
+      "postal",
+    );
   }
 
   /**
@@ -876,7 +879,8 @@ export class Release {
    * @param zip A 5-digit ZIP code.
    * @returns Each county's code, its state code and its share of the ZIP
    *   code's land; empty when the ZIP code has no Census area.
-   * @throws {RangeError} When the ZIP code is malformed.
+   * @throws {RangeError} When the ZIP code is malformed. The error never
+   *   repeats what was given.
    * @example
    * const [first] = await release.zipCounties("43215");
    * if (first?.state) await release.nearby(first.state, first.area);
