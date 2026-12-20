@@ -293,7 +293,7 @@ explains how to add it.
 [`postman/`](postman/README.md) has a Postman collection with a request for
 every published file, each with a description, an example and tests. In
 Postman, choose **Import** and paste
-`https://raw.githubusercontent.com/openphenology/openphenology-api/main/postman/openphenology.postman_collection.json`.
+`https://raw.githubusercontent.com/Shackelford-Creative/open-phenology-api/main/postman/openphenology.postman_collection.json`.
 
 ## More
 

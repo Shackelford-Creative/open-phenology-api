@@ -3,7 +3,7 @@
 ## Reporting a problem
 
 Please report a security problem privately, through GitHub's
-[private vulnerability reporting](https://github.com/openphenology/openphenology-api/security/advisories/new)
+[private vulnerability reporting](https://github.com/Shackelford-Creative/open-phenology-api/security/advisories/new)
 for this repository. Don't open a public issue.
 
 Include what you found, how to reproduce it, and which version you used. You

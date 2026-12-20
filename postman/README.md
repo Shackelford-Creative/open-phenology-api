@@ -13,7 +13,7 @@ generated from this package by `pnpm postman`; don't edit it by hand.
 In Postman, choose **Import** and paste this link:
 
 ```text
-https://raw.githubusercontent.com/openphenology/openphenology-api/main/postman/openphenology.postman_collection.json
+https://raw.githubusercontent.com/Shackelford-Creative/open-phenology-api/main/postman/openphenology.postman_collection.json
 ```
 
 ## Run it
@@ -54,7 +54,7 @@ such file in this release.
 [Newman](https://www.npmjs.com/package/newman) runs the same collection:
 
 ```sh
-npx newman run https://raw.githubusercontent.com/openphenology/openphenology-api/main/postman/openphenology.postman_collection.json
+npx newman run https://raw.githubusercontent.com/Shackelford-Creative/open-phenology-api/main/postman/openphenology.postman_collection.json
 ```
 
 The data is licensed CC BY-NC 4.0, for noncommercial use. **1. Start here › Terms** says how to cite it.

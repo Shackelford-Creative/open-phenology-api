@@ -97,7 +97,7 @@ Branch on `error.code`; messages may change.
 
 ## AI assistants
 
-- `@openphenology/mcp` (source: https://github.com/openphenology/openphenology-api/tree/main/packages/mcp) is an MCP server built on this client: every answer carries its release, `limits` and terms. Setup: https://data.openphenology.com/ai-assistants
+- `@openphenology/mcp` (source: https://github.com/Shackelford-Creative/open-phenology-api/tree/main/packages/mcp) is an MCP server built on this client: every answer carries its release, `limits` and terms. Setup: https://data.openphenology.com/ai-assistants
 - The hosted server is at `https://mcp.openphenology.com`. The package is not on npm yet.
 
 ## Files in this package

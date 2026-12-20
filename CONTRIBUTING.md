@@ -9,8 +9,8 @@ You need Node.js 24 (the version in `.node-version`) and Git.
 1. Clone the repository and install:
 
    ```sh
-   git clone https://github.com/openphenology/openphenology-api.git
-   cd openphenology-api
+   git clone https://github.com/Shackelford-Creative/open-phenology-api.git
+   cd open-phenology-api
    corepack enable   # provides the pnpm version this repo pins
    pnpm install
    ```

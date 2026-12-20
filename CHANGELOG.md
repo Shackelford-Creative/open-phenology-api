@@ -348,5 +348,5 @@ First release.
 - Works in Node.js and browsers, and installs from npm or a Git commit.
 - `llms.txt`: the whole package on one page, for AI coding agents.
 
-[Unreleased]: https://github.com/openphenology/openphenology-api/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/openphenology/openphenology-api/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Shackelford-Creative/open-phenology-api/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Shackelford-Creative/open-phenology-api/releases/tag/v0.1.0
