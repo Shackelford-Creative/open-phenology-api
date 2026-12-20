@@ -30,6 +30,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `this_week` no longer lists `stage` and `status` inputs, which it accepted
   and ignored: those filters are `search`'s (ODR-2026-071). Its `group`
   takes `other` for species with no listed group, as its description says.
+- `this_week` rejects a day past the end of its month, such as
+  `2026-02-30`, which it read as a day in the next month.
+- `this_week` and `get_season` find a species' names in one step, not by
+  searching the whole search index for each species.
 
 ### Added
 

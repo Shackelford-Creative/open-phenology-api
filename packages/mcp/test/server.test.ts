@@ -701,6 +701,17 @@ describe("this_week", () => {
     expect(result.text).toContain("Invalid date");
   });
 
+  test("rejects a day past the end of its month", async () => {
+    const { call } = await connect();
+    const result = await call("this_week", {
+      county: "99001",
+      state: "us-zz",
+      date: "2026-02-30",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("Invalid date");
+  });
+
   test("rejects a malformed date", async () => {
     const { call } = await connect();
     const result = await call("this_week", {

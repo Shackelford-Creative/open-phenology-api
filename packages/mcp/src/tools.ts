@@ -464,7 +464,12 @@ export class Reader {
     const area = state ?? countyState(county);
     if (!area) throw new RangeError(`Give the state of county ${county}`);
     const day = date ? new Date(`${date}T00:00:00Z`) : this.#now();
-    if (Number.isNaN(day.getTime()))
+    // A day past its month's end, such as 30 February, would roll into the
+    // next month.
+    if (
+      Number.isNaN(day.getTime()) ||
+      (date && day.toISOString().slice(0, 10) !== date)
+    )
       throw new RangeError(`Invalid date: ${JSON.stringify(date)}`);
     const week = weekOf(day);
     const release = await this.release();
