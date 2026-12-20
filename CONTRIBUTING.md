@@ -74,13 +74,14 @@ If that passes, you're ready to make changes.
 
 The repository is a pnpm workspace. Its root is the client,
 `@openphenology/api`; other packages built on it live under `packages/` and
-depend on it with `workspace:*`. Run every command from the root:
+depend on it with `workspace:^`. Run every command from the root:
 `pnpm check` covers every package.
 
 - **Runtime code** in `src` uses only web-standard APIs and no dependencies,
-  so it runs in Node.js and browsers. `pnpm size` keeps the built code under
-  5 KB gzipped; comments don't count. These two rules are for the client
-  only: `packages/mcp` depends on the MCP SDK.
+  so it runs in Node.js and browsers. `pnpm size` keeps the built code within
+  the budgets in `scripts/size.mjs`: 5.5 KB gzipped, and 4.8 KB for the search
+  entry, which loads on its own; comments don't count. These two rules are
+  for the client only: `packages/mcp` depends on the MCP SDK.
 - **Every export needs a doc comment.** Describe what it does, and use
   `@param`, `@returns` (including when the result is `null`) and `@throws`.
   Lint checks that the tags match the code, and `pnpm check` fails when
@@ -91,7 +92,9 @@ depend on it with `workspace:*`. Run every command from the root:
   made-up release in `test/fixture.ts`. After changing any of these, run
   `pnpm schemas` and commit the JSON files it writes.
 - **Tests** use made-up data served by a fake `fetch`, and never touch the
-  network. Keep line coverage at 90% or more.
+  network. A pull request covers every line and branch it adds or changes
+  ([TESTING-STANDARD.md](TESTING-STANDARD.md)); `pnpm check` also fails
+  when overall coverage falls below 90%.
 - **`llms.txt`** summarises the package for AI agents. Update it with any
   API change; `pnpm check` fails when it misses a public method.
 - **Changes** that users would notice get a line under Unreleased in
