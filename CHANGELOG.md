@@ -319,6 +319,9 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
 
 - `release.speciesBySlug()` returns `null` for a slug that is a name every
   object has, such as `constructor`; it returned that built-in value.
+- A connection lost or timed out while a file's body downloads is retried
+  and rejects with an `ApiError` (`network` or `timeout`), like any failed
+  request; it rejected at once with the runtime's own error.
 
 ## [0.1.0] - 2026-10-13
 
