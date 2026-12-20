@@ -198,13 +198,16 @@ export class Client {
   release(options: ReleaseOptions = {}): Promise<Release> {
     if (options.refresh === true && this.#options.release === undefined)
       this.#release = undefined;
-    this.#release ??= this.#openRelease().then(
-      (release) => (this.#opened = release),
-      (error: unknown) => {
-        this.#release = undefined;
-        throw error;
-      },
-    );
+    if (!this.#release) {
+      const opening = this.#openRelease().then(
+        (release) => (this.#opened = release),
+      );
+      this.#release = opening;
+      // A failure is not kept, and leaves a refresh started since alone.
+      opening.catch(() => {
+        if (this.#release === opening) this.#release = undefined;
+      });
+    }
     return this.#release;
   }
 

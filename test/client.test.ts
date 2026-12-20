@@ -87,6 +87,28 @@ describe("release", () => {
     expect(reads("groups.json")).toBe(2);
   });
 
+  test("a failed read leaves a refresh started since alone", async () => {
+    const server = await fakeServer();
+    let reads = 0;
+    let fail: (reason: unknown) => void = () => undefined;
+    const client = createClient({
+      baseUrl: BASE,
+      retries: 0,
+      // The first read of current.json fails only when told to.
+      fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
+        String(input).endsWith("current.json") && ++reads === 1
+          ? new Promise<Response>((_, reject) => (fail = reject))
+          : server.fetch(input, init)) as typeof fetch,
+    });
+    const first = client.release();
+    const refreshed = client.release({ refresh: true });
+    fail(new TypeError("offline"));
+    await expect(first).rejects.toBeInstanceOf(ApiError);
+    await refreshed;
+    expect(client.release()).toBe(refreshed);
+    expect(reads).toBe(2);
+  });
+
   test("refresh does nothing to a pinned release", async () => {
     const server = await fakeServer();
     const client = createClient({

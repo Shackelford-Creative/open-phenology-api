@@ -328,6 +328,9 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
   request; it rejected at once with the runtime's own error.
 - `release.search()` returns a new result each time; an empty search and a
   ZIP code search shared one object and its lists between every caller.
+- A `client.release()` that fails no longer discards a
+  `release({ refresh: true })` started while it was failing, which made the
+  next call read `current.json` again.
 
 ## [0.1.0] - 2026-10-13
 
