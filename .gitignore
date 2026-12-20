@@ -153,3 +153,6 @@ docs/
 # Written and removed by scripts/readme.ts
 .readme/
 
+
+# Screenshots Vitest saves when a browser test fails
+.vitest/
