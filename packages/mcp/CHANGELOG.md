@@ -25,6 +25,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   group, stage and status option would leave. Under `anywhere`, a species in
   several states is listed once, with `states`, its season in each.
 
+### Fixed
+
+- `this_week` no longer lists `stage` and `status` inputs, which it accepted
+  and ignored: those filters are `search`'s (ODR-2026-071). Its `group`
+  takes `other` for species with no listed group, as its description says.
+
 ### Added
 
 - An MCP server for OpenPhenology's published data, with five read-only

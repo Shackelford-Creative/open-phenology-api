@@ -448,7 +448,8 @@ export class Reader {
    * @param county The county's 5-digit Census code.
    * @param state The state code; found from the county when left out.
    * @param date The day, `YYYY-MM-DD`; today when left out.
-   * @param group Only species in this browse group, such as `birds`.
+   * @param group Only species in this browse group, such as `birds`, or
+   *   `other` for species with no listed group.
    * @returns The week, and the species under each label.
    * @throws {RangeError} When a code or the date is malformed, or the
    *   county's state is unknown and not given.
@@ -467,13 +468,20 @@ export class Reader {
       throw new RangeError(`Invalid date: ${JSON.stringify(date)}`);
     const week = weekOf(day);
     const release = await this.release();
-    const [file, names] = await Promise.all([
+    const [file, names, groups] = await Promise.all([
       release.nearby(area, county),
       release.searchNames(),
+      // Other is every species with no group, or one `groups.json` does not
+      // list, as `search` reads it.
+      group === "other" ? release.groups() : null,
     ]);
+    const listed = new Set(groups?.data.groups.map((g) => g.group));
+    const wanted = (of: string | null) =>
+      group === undefined ||
+      (group === "other" ? of === null || !listed.has(of) : of === group);
     const labels: Partial<Record<NearbyLabel, object[]>> = {};
     for (const species of file?.data.species ?? []) {
-      if (group !== undefined && species.group !== group) continue;
+      if (!wanted(species.group)) continue;
       const label = nearbyLabel(species.labels, week);
       if (label === "n") continue;
       (labels[label] ??= []).push({
