@@ -334,7 +334,8 @@ export class Client {
         if (this.#options.signal?.aborted === true || attempt >= retries) {
           const code = this.#options.signal?.aborted
             ? "aborted"
-            : (error as { name?: unknown } | null)?.name === "TimeoutError"
+            : timeout.aborted ||
+                (error as { name?: unknown } | null)?.name === "TimeoutError"
               ? "timeout"
               : "network";
           throw new ApiError(code, `Request failed: ${url}`, url, undefined, {

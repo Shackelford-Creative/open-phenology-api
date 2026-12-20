@@ -95,10 +95,10 @@ describe("release", () => {
       baseUrl: BASE,
       retries: 0,
       // The first read of current.json fails only when told to.
-      fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
-        String(input).endsWith("current.json") && ++reads === 1
+      fetch: (input, init) =>
+        (input as string).endsWith("current.json") && ++reads === 1
           ? new Promise<Response>((_, reject) => (fail = reject))
-          : server.fetch(input, init)) as typeof fetch,
+          : server.fetch(input, init),
     });
     const first = client.release();
     const refreshed = client.release({ refresh: true });
