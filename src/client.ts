@@ -290,8 +290,9 @@ export class Client {
    *
    * @param path The file's path from the API root.
    * @returns The bytes, or `undefined` when the file does not exist (404).
-   * @throws {ApiError} Rejects after a network error, a timeout or an
-   *   unexpected status, once retries are used up or the signal is aborted.
+   * @throws {ApiError} Rejects after a network error or a timeout, while
+   *   connecting or while the body downloads, or an unexpected status, once
+   *   retries are used up or the signal is aborted.
    * @internal
    */
   async getBytes(path: string): Promise<ArrayBuffer | undefined> {
@@ -306,6 +307,9 @@ export class Client {
       let response: Response;
       try {
         response = await doFetch(url, { signal });
+        // Read here, so a connection lost or timed out while the body
+        // downloads is retried and reported like any failed request.
+        if (response.ok) return await response.arrayBuffer();
       } catch (error) {
         if (this.#options.signal?.aborted === true || attempt >= retries) {
           const code = this.#options.signal?.aborted
@@ -320,7 +324,6 @@ export class Client {
         await wait(250 * 2 ** attempt);
         continue;
       }
-      if (response.ok) return response.arrayBuffer();
       if (response.status === 404) return undefined;
       if (
         (response.status === 429 || response.status >= 500) &&

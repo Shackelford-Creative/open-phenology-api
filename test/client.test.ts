@@ -769,6 +769,69 @@ describe("errors", () => {
     await expect(client.release()).rejects.toBeInstanceOf(ApiError);
   });
 
+  /** Answers with headers, then a body that `fail` breaks. */
+  const brokenBody = (
+    fail: (error: (reason: unknown) => void, signal: AbortSignal) => void,
+  ) =>
+    ((_input: RequestInfo | URL, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              fail((reason) => {
+                controller.error(reason);
+              }, init?.signal as AbortSignal);
+            },
+          }),
+        ),
+      )) as typeof fetch;
+  const lost = brokenBody((error) => {
+    error(new TypeError("terminated"));
+  });
+
+  test("retries when the connection is lost while the body downloads", async () => {
+    const server = await fakeServer();
+    let failed = false;
+    const flaky = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (failed) return server.fetch(input, init);
+      failed = true;
+      return lost(input, init);
+    }) as typeof fetch;
+    expect(
+      (await createClient({ baseUrl: BASE, fetch: flaky }).release()).id,
+    ).toBe(RELEASE);
+  });
+
+  test("a connection lost while the body downloads becomes an ApiError", async () => {
+    const client = createClient({
+      baseUrl: BASE,
+      fetch: lost,
+      retries: 0,
+    });
+    await expect(client.current()).rejects.toMatchObject({
+      name: "ApiError",
+      code: "network",
+    });
+  });
+
+  test("a timeout while the body downloads becomes an ApiError", async () => {
+    const client = createClient({
+      baseUrl: BASE,
+      // The body never arrives: it fails when the attempt's signal aborts.
+      fetch: brokenBody((error, signal) => {
+        signal.addEventListener("abort", () => {
+          error(signal.reason);
+        });
+      }),
+      timeoutMs: 10,
+      retries: 0,
+    });
+    await expect(client.current()).rejects.toMatchObject({
+      name: "ApiError",
+      code: "timeout",
+    });
+  });
+
   test("rejects an unsupported format version", async () => {
     const server = await fakeServer();
     server.tamper(
