@@ -369,7 +369,7 @@ export class Reader {
       release.searchNames(),
     ]);
     const place = { state: area, county: county ?? null };
-    const named = { species_key: species, ...namesOf(names, species) };
+    const named = { species_key: species, ...nameIndex(names)(species) };
     if (!file)
       return this.answer(release, {
         ...named,
@@ -479,6 +479,7 @@ export class Reader {
     const wanted = (of: string | null) =>
       group === undefined ||
       (group === "other" ? of === null || !listed.has(of) : of === group);
+    const namesOf = nameIndex(names);
     const labels: Partial<Record<NearbyLabel, object[]>> = {};
     for (const species of file?.data.species ?? []) {
       if (!wanted(species.group)) continue;
@@ -486,7 +487,7 @@ export class Reader {
       if (label === "n") continue;
       (labels[label] ??= []).push({
         species_key: species.species_key,
-        ...namesOf(names, species.species_key),
+        ...namesOf(species.species_key),
         group: species.group,
         // A range label is shown with the range's seasons and source.
         ...(label === "m" ? { range: species.range } : {}),
@@ -534,18 +535,30 @@ function credit(file: TermsFile): Credit {
   return { licence, licence_url, cite, credit };
 }
 
+/** A species' scientific and first common name, each `null` when the index has none. */
+interface Names {
+  scientific_name: string | null;
+  common_name: string | null;
+}
+
 /**
- * A species' scientific and first common name, from the search index.
+ * Every species' scientific and first common name, from the search index,
+ * read through once so a list of species looks each one up in one step.
  *
  * @param names Every searchable name.
- * @param key The species key.
- * @returns Its names, each `null` when the index has none.
+ * @returns A species' names by its key.
  */
-function namesOf(
+function nameIndex(
   names: readonly (readonly [string, string, string])[],
-  key: string,
-) {
-  const of = (kind: string) =>
-    names.find(([, k, species]) => species === key && k === kind)?.[0] ?? null;
-  return { scientific_name: of("scientific"), common_name: of("common") };
+): (key: string) => Names {
+  const index = new Map<string, Names>();
+  for (const [name, kind, key] of names) {
+    let held = index.get(key);
+    if (!held)
+      index.set(key, (held = { scientific_name: null, common_name: null }));
+    if (kind === "scientific") held.scientific_name ??= name;
+    else if (kind === "common") held.common_name ??= name;
+  }
+  return (key) =>
+    index.get(key) ?? { scientific_name: null, common_name: null };
 }
