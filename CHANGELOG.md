@@ -326,6 +326,8 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
 - A connection lost or timed out while a file's body downloads is retried
   and rejects with an `ApiError` (`network` or `timeout`), like any failed
   request; it rejected at once with the runtime's own error.
+- `release.search()` returns a new result each time; an empty search and a
+  ZIP code search shared one object and its lists between every caller.
 
 ## [0.1.0] - 2026-10-13
 
