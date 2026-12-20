@@ -196,6 +196,19 @@ describe("ZIP codes", () => {
     expect(server.requests.length).toBe(before);
   });
 
+  test("and an empty search each get a result of their own", async () => {
+    const { release } = await open();
+    const empty = await release.search();
+    empty.species.length = 1;
+    empty.places.length = 1;
+    for (const input of [{}, { text: "43215" }]) {
+      const result = await release.search(input);
+      expect(result).not.toBe(empty);
+      expect(result.species).toEqual([]);
+      expect(result.places).toEqual([]);
+    }
+  });
+
   test("are only five digits on their own", async () => {
     const result = await search({ text: "Oakwood 43215" });
     expect(result.zip).toBe(false);

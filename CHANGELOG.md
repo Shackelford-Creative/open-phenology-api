@@ -14,6 +14,10 @@ All notable changes to this package are recorded here. The format follows
 
 ### Added
 
+- `maxFiles`, a client option: the most files a release keeps after
+  reading them, dropping the one read longest ago. There is no limit by
+  default; a long-running server, which would otherwise keep every file it
+  ever reads, sets one.
 - Data rules 1.102 (`formats.md` 1.45, ODR-2026-073): cities and their
   suburbs, the 2020 Census urban areas, as places. A city's area code is
   `ua-` and its Census urban area code (`ua-19234`). `places/1.3` adds the
@@ -315,6 +319,22 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
 - The README and `llms.txt` link to the MCP server, `@openphenology/mcp`,
   and its guide, Use with AI assistants, on data.openphenology.com.
 
+### Fixed
+
+- `release.speciesBySlug()` returns `null` for a slug that is a name every
+  object has, such as `constructor`; it returned that built-in value.
+- A connection lost or timed out while a file's body downloads is retried
+  and rejects with an `ApiError` (`network` or `timeout`), like any failed
+  request; it rejected at once with the runtime's own error.
+- `release.search()` returns a new result each time; an empty search and a
+  ZIP code search shared one object and its lists between every caller.
+- A `client.release()` that fails no longer discards a
+  `release({ refresh: true })` started while it was failing, which made the
+  next call read `current.json` again.
+- A malformed ZIP code or ZIP prefix is a `RangeError` that no longer
+  repeats what was given (`Invalid ZIP code`), so a ZIP code typed with
+  extra characters never reaches an error message or a log.
+
 ## [0.1.0] - 2026-10-13
 
 First release.
@@ -340,5 +360,5 @@ First release.
 - Works in Node.js and browsers, and installs from npm or a Git commit.
 - `llms.txt`: the whole package on one page, for AI coding agents.
 
-[Unreleased]: https://github.com/openphenology/openphenology-api/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/openphenology/openphenology-api/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Shackelford-Creative/open-phenology-api/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Shackelford-Creative/open-phenology-api/releases/tag/v0.1.0

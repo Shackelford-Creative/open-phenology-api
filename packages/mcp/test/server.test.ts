@@ -584,6 +584,52 @@ describe("this_week", () => {
     ]);
   });
 
+  test("lists species with no listed group under other", async () => {
+    const path = "nearby/us-zz/99001.json";
+    const file = releaseFiles[path] as { data: { species: object[] } };
+    const [species] = file.data.species;
+    const labels = "c".repeat(53);
+    const { call, tamper } = await connect();
+    tamper(
+      `releases/${RELEASE}/${path}`,
+      JSON.stringify(
+        wrap(path, "nearby", {
+          ...file.data,
+          species: [
+            { ...species, labels },
+            { ...species, species_key: "EX2", group: null, labels },
+            { ...species, species_key: "EX3", group: "unlisted", labels },
+          ],
+        }),
+      ),
+    );
+    const answer = (
+      await call("this_week", {
+        county: "99001",
+        state: "us-zz",
+        group: "other",
+      })
+    ).answer();
+    expect(answer.labels).toMatchObject([
+      { label: "c", species: [{ species_key: "EX2" }, { species_key: "EX3" }] },
+    ]);
+    expect((answer.labels as { species: object[] }[])[0]?.species).toHaveLength(
+      2,
+    );
+  });
+
+  test("offers no stage or status filter, which only search has", async () => {
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "this_week");
+    expect(Object.keys(tool?.inputSchema.properties ?? {})).toEqual([
+      "county",
+      "state",
+      "date",
+      "group",
+    ]);
+  });
+
   test("shows a range label with its source and seasons", async () => {
     const path = "nearby/us-zz/99001.json";
     const file = releaseFiles[path] as { data: { species: object[] } };
@@ -650,6 +696,17 @@ describe("this_week", () => {
       county: "99001",
       state: "us-zz",
       date: "2026-13-45",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("Invalid date");
+  });
+
+  test("rejects a day past the end of its month", async () => {
+    const { call } = await connect();
+    const result = await call("this_week", {
+      county: "99001",
+      state: "us-zz",
+      date: "2026-02-30",
     });
     expect(result.isError).toBe(true);
     expect(result.text).toContain("Invalid date");

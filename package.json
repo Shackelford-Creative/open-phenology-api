@@ -9,12 +9,12 @@
     "species",
     "gbif"
   ],
-  "homepage": "https://github.com/openphenology/openphenology-api#readme",
-  "bugs": "https://github.com/openphenology/openphenology-api/issues",
+  "homepage": "https://github.com/Shackelford-Creative/open-phenology-api#readme",
+  "bugs": "https://github.com/Shackelford-Creative/open-phenology-api/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/openphenology/openphenology-api.git"
+    "url": "git+https://github.com/Shackelford-Creative/open-phenology-api.git"
   },
   "type": "module",
   "exports": {

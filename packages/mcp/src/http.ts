@@ -14,7 +14,8 @@ export interface HttpOptions {
 /**
  * Creates a web-standard request handler that serves the MCP server over
  * stateless streamable HTTP, making a server for each request. Requests share
- * the client's caches. Routing, rate limits and access control are the host's.
+ * the client's caches, so give a long-running host a client with `maxFiles`
+ * set. Routing, rate limits and access control are the host's.
  *
  * @param options The client to read data with.
  * @returns A function that answers one request.

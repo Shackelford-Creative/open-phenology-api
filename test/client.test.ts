@@ -67,6 +67,48 @@ describe("release", () => {
     ).toEqual([`releases/${RELEASE}/results/us-zz/EX1.json`]);
   });
 
+  test("keeps at most maxFiles files, dropping the one read longest ago", async () => {
+    const server = await fakeServer();
+    const release = await createClient({
+      baseUrl: BASE,
+      fetch: server.fetch,
+      maxFiles: 2,
+    }).release();
+    const reads = (name: string) =>
+      server.requests.filter((p) => p.endsWith(name)).length;
+    await release.methods();
+    await release.groups();
+    // Read again, so groups.json is now the one read longest ago.
+    await release.methods();
+    await release.sources();
+    await release.methods();
+    expect(reads("methods.json")).toBe(1);
+    await release.groups();
+    expect(reads("groups.json")).toBe(2);
+  });
+
+  test("a failed read leaves a refresh started since alone", async () => {
+    const server = await fakeServer();
+    let reads = 0;
+    let fail: (reason: unknown) => void = () => undefined;
+    const client = createClient({
+      baseUrl: BASE,
+      retries: 0,
+      // The first read of current.json fails only when told to.
+      fetch: (input, init) =>
+        (input as string).endsWith("current.json") && ++reads === 1
+          ? new Promise<Response>((_, reject) => (fail = reject))
+          : server.fetch(input, init),
+    });
+    const first = client.release();
+    const refreshed = client.release({ refresh: true });
+    fail(new TypeError("offline"));
+    await expect(first).rejects.toBeInstanceOf(ApiError);
+    await refreshed;
+    expect(client.release()).toBe(refreshed);
+    expect(reads).toBe(2);
+  });
+
   test("refresh does nothing to a pinned release", async () => {
     const server = await fakeServer();
     const client = createClient({
@@ -181,6 +223,9 @@ describe("files", () => {
     expect(await release.speciesBySlug("exemplum-primum")).toBe("EX1");
     expect(await release.speciesBySlug("old-name")).toBe("EX1");
     expect(await release.speciesBySlug("unknown")).toBeNull();
+    // A name every object has is not a slug.
+    for (const slug of ["constructor", "toString", "__proto__"])
+      expect(await release.speciesBySlug(slug)).toBeNull();
   });
 
   test("reads names, groups and the files about the release", async () => {
@@ -235,6 +280,11 @@ describe("files", () => {
     expect(await release.zipCounties("99999")).toEqual([]);
     expect(await release.zipCounties("12345")).toEqual([]);
     await expect(release.zipCounties("9990")).rejects.toThrow(RangeError);
+    // A ZIP code is never repeated back, even a malformed one.
+    await expect(release.zipCounties("99901-1234")).rejects.toThrow(
+      /^Invalid ZIP code$/,
+    );
+    expect(() => release.postal("99901")).toThrow(/^Invalid ZIP prefix$/);
     expect(
       Object.keys((await release.postal("999"))?.data.zips ?? {}),
     ).toContain("99901");
@@ -767,6 +817,69 @@ describe("errors", () => {
       Promise.reject(new TypeError("offline"))) as typeof fetch;
     const client = createClient({ baseUrl: BASE, fetch: failing, retries: 0 });
     await expect(client.release()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  /** Answers with headers, then a body that `fail` breaks. */
+  const brokenBody = (
+    fail: (error: (reason: unknown) => void, signal: AbortSignal) => void,
+  ) =>
+    ((_input: RequestInfo | URL, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              fail((reason) => {
+                controller.error(reason);
+              }, init?.signal as AbortSignal);
+            },
+          }),
+        ),
+      )) as typeof fetch;
+  const lost = brokenBody((error) => {
+    error(new TypeError("terminated"));
+  });
+
+  test("retries when the connection is lost while the body downloads", async () => {
+    const server = await fakeServer();
+    let failed = false;
+    const flaky = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (failed) return server.fetch(input, init);
+      failed = true;
+      return lost(input, init);
+    }) as typeof fetch;
+    expect(
+      (await createClient({ baseUrl: BASE, fetch: flaky }).release()).id,
+    ).toBe(RELEASE);
+  });
+
+  test("a connection lost while the body downloads becomes an ApiError", async () => {
+    const client = createClient({
+      baseUrl: BASE,
+      fetch: lost,
+      retries: 0,
+    });
+    await expect(client.current()).rejects.toMatchObject({
+      name: "ApiError",
+      code: "network",
+    });
+  });
+
+  test("a timeout while the body downloads becomes an ApiError", async () => {
+    const client = createClient({
+      baseUrl: BASE,
+      // The body never arrives: it fails when the attempt's signal aborts.
+      fetch: brokenBody((error, signal) => {
+        signal.addEventListener("abort", () => {
+          error(signal.reason);
+        });
+      }),
+      timeoutMs: 10,
+      retries: 0,
+    });
+    await expect(client.current()).rejects.toMatchObject({
+      name: "ApiError",
+      code: "timeout",
+    });
   });
 
   test("rejects an unsupported format version", async () => {

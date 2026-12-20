@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/openphenology/openphenology-api.git",
+    "url": "git+https://github.com/Shackelford-Creative/open-phenology-api.git",
     "directory": "packages/mcp"
   },
   "type": "module",

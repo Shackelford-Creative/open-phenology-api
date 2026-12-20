@@ -13,6 +13,7 @@ import {
   speciesKey,
   stateCode,
   zipCode,
+  zipPrefix,
 } from "./paths.ts";
 import type { SearchInput, SearchResult } from "./search.ts";
 import type {
@@ -59,6 +60,12 @@ export interface ClientOptions {
   readonly timeoutMs?: number;
   /** Extra attempts after a network error or a 429 or 5xx response. Defaults to 2. */
   readonly retries?: number;
+  /**
+   * The most files a release keeps after reading them; past it, the file
+   * read longest ago is dropped and fetched again when next asked for. No
+   * limit by default, which suits a page; set one on a long-running server.
+   */
+  readonly maxFiles?: number;
   /** Cancels every request this client makes. */
   readonly signal?: AbortSignal;
   /** The fetch implementation. Defaults to the global one. */
@@ -192,13 +199,16 @@ export class Client {
   release(options: ReleaseOptions = {}): Promise<Release> {
     if (options.refresh === true && this.#options.release === undefined)
       this.#release = undefined;
-    this.#release ??= this.#openRelease().then(
-      (release) => (this.#opened = release),
-      (error: unknown) => {
-        this.#release = undefined;
-        throw error;
-      },
-    );
+    if (!this.#release) {
+      const opening = this.#openRelease().then(
+        (release) => (this.#opened = release),
+      );
+      this.#release = opening;
+      // A failure is not kept, and leaves a refresh started since alone.
+      opening.catch(() => {
+        if (this.#release === opening) this.#release = undefined;
+      });
+    }
     return this.#release;
   }
 
@@ -286,12 +296,23 @@ export class Client {
   }
 
   /**
+   * The most files a release keeps.
+   *
+   * @returns The `maxFiles` option, or `Infinity`.
+   * @internal
+   */
+  get maxFiles(): number {
+    return this.#options.maxFiles ?? Infinity;
+  }
+
+  /**
    * Fetches a file's bytes, with the client's timeout and retries.
    *
    * @param path The file's path from the API root.
    * @returns The bytes, or `undefined` when the file does not exist (404).
-   * @throws {ApiError} Rejects after a network error, a timeout or an
-   *   unexpected status, once retries are used up or the signal is aborted.
+   * @throws {ApiError} Rejects after a network error or a timeout, while
+   *   connecting or while the body downloads, or an unexpected status, once
+   *   retries are used up or the signal is aborted.
    * @internal
    */
   async getBytes(path: string): Promise<ArrayBuffer | undefined> {
@@ -306,11 +327,15 @@ export class Client {
       let response: Response;
       try {
         response = await doFetch(url, { signal });
+        // Read here, so a connection lost or timed out while the body
+        // downloads is retried and reported like any failed request.
+        if (response.ok) return await response.arrayBuffer();
       } catch (error) {
         if (this.#options.signal?.aborted === true || attempt >= retries) {
           const code = this.#options.signal?.aborted
             ? "aborted"
-            : (error as { name?: unknown } | null)?.name === "TimeoutError"
+            : timeout.aborted ||
+                (error as { name?: unknown } | null)?.name === "TimeoutError"
               ? "timeout"
               : "network";
           throw new ApiError(code, `Request failed: ${url}`, url, undefined, {
@@ -320,7 +345,6 @@ export class Client {
         await wait(250 * 2 ** attempt);
         continue;
       }
-      if (response.ok) return response.arrayBuffer();
       if (response.status === 404) return undefined;
       if (
         (response.status === 429 || response.status >= 500) &&
@@ -542,7 +566,13 @@ export class Release {
     const file = await this.#file<SlugsFile>("slugs.json", "slugs");
     if (!file) return null;
     const { species, redirects } = file.data;
-    return species[slug] ?? species[redirects[slug] ?? ""] ?? null;
+    // Only the file's own entries: every object also has names such as
+    // `constructor`, which are not slugs.
+    const own = (map: Readonly<Record<string, string>>, key: string) =>
+      Object.hasOwn(map, key) ? map[key] : undefined;
+    return (
+      own(species, slug) ?? own(species, own(redirects, slug) ?? "") ?? null
+    );
   }
 
   /**
@@ -833,12 +863,14 @@ export class Release {
    *
    * @param prefix The first three digits, such as `432`.
    * @returns The ZIP codes, or `null` when none is published for the prefix.
-   * @throws {RangeError} When the prefix is not three digits.
+   * @throws {RangeError} When the prefix is not three digits. The error
+   *   never repeats what was given.
    */
   postal(prefix: string): Promise<PostalFile | null> {
-    if (!/^\d{3}$/.test(prefix))
-      throw new RangeError(`Invalid ZIP prefix: ${JSON.stringify(prefix)}`);
-    return this.#file<PostalFile>(`postal/us/${prefix}.json`, "postal");
+    return this.#file<PostalFile>(
+      `postal/us/${zipPrefix(prefix)}.json`,
+      "postal",
+    );
   }
 
   /**
@@ -848,7 +880,8 @@ export class Release {
    * @param zip A 5-digit ZIP code.
    * @returns Each county's code, its state code and its share of the ZIP
    *   code's land; empty when the ZIP code has no Census area.
-   * @throws {RangeError} When the ZIP code is malformed.
+   * @throws {RangeError} When the ZIP code is malformed. The error never
+   *   repeats what was given.
    * @example
    * const [first] = await release.zipCounties("43215");
    * if (first?.state) await release.nearby(first.state, first.area);
@@ -926,19 +959,24 @@ export class Release {
 
   /**
    * Reads a release file once; later calls share the same result. A failure
-   * is not kept.
+   * is not kept, nor are more files than the client's `maxFiles`.
    *
    * @param path The file's path inside the release.
    * @param verify Whether to check it against the manifest.
    * @returns The parsed JSON, or `undefined` when it does not exist.
    */
   #read(path: string, verify: boolean): Promise<unknown> {
-    let file = this.#files.get(path);
-    if (!file) {
+    const files = this.#files;
+    let file = files.get(path);
+    if (file) files.delete(path);
+    else {
       file = this.#load(path, verify);
-      this.#files.set(path, file);
-      file.catch(() => this.#files.delete(path));
+      file.catch(() => files.delete(path));
     }
+    // Kept in the order last read, so the first is the one read longest ago.
+    files.set(path, file);
+    if (files.size > this.#client.maxFiles)
+      files.delete(files.keys().next().value as string);
     return file;
   }
 

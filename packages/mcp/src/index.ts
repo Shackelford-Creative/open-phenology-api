@@ -224,18 +224,6 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe(
             "Only species in this browse group, such as `birds`, or `other` for species with no listed group.",
           ),
-        stage: z
-          .enum(["in-flower", "in-fruit", "adults", "larvae"])
-          .optional()
-          .describe(
-            'Only species reported at this stage there: `in-flower` or `in-fruit` for a plant, `adults` or `larvae` for an insect. Say "reported in flower", "reported in fruit", "reported as an adult" or "reported as a larva" ("as a caterpillar" for butterflies and moths), never the stage alone: not every photo is marked with a stage.',
-          ),
-        status: z
-          .enum(["introduced", "invasive"])
-          .optional()
-          .describe(
-            "Only species listed by US-RIIS where they were recorded: `introduced` (invasive ones included) or `invasive`. A species not listed is never native on that evidence.",
-          ),
       }),
       annotations,
     },

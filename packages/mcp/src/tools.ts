@@ -369,7 +369,7 @@ export class Reader {
       release.searchNames(),
     ]);
     const place = { state: area, county: county ?? null };
-    const named = { species_key: species, ...namesOf(names, species) };
+    const named = { species_key: species, ...nameIndex(names)(species) };
     if (!file)
       return this.answer(release, {
         ...named,
@@ -448,7 +448,8 @@ export class Reader {
    * @param county The county's 5-digit Census code.
    * @param state The state code; found from the county when left out.
    * @param date The day, `YYYY-MM-DD`; today when left out.
-   * @param group Only species in this browse group, such as `birds`.
+   * @param group Only species in this browse group, such as `birds`, or
+   *   `other` for species with no listed group.
    * @returns The week, and the species under each label.
    * @throws {RangeError} When a code or the date is malformed, or the
    *   county's state is unknown and not given.
@@ -463,22 +464,35 @@ export class Reader {
     const area = state ?? countyState(county);
     if (!area) throw new RangeError(`Give the state of county ${county}`);
     const day = date ? new Date(`${date}T00:00:00Z`) : this.#now();
-    if (Number.isNaN(day.getTime()))
+    // A day past its month's end, such as 30 February, would roll into the
+    // next month.
+    if (
+      Number.isNaN(day.getTime()) ||
+      (date && day.toISOString().slice(0, 10) !== date)
+    )
       throw new RangeError(`Invalid date: ${JSON.stringify(date)}`);
     const week = weekOf(day);
     const release = await this.release();
-    const [file, names] = await Promise.all([
+    const [file, names, groups] = await Promise.all([
       release.nearby(area, county),
       release.searchNames(),
+      // Other is every species with no group, or one `groups.json` does not
+      // list, as `search` reads it.
+      group === "other" ? release.groups() : null,
     ]);
+    const listed = new Set(groups?.data.groups.map((g) => g.group));
+    const wanted = (of: string | null) =>
+      group === undefined ||
+      (group === "other" ? of === null || !listed.has(of) : of === group);
+    const namesOf = nameIndex(names);
     const labels: Partial<Record<NearbyLabel, object[]>> = {};
     for (const species of file?.data.species ?? []) {
-      if (group !== undefined && species.group !== group) continue;
+      if (!wanted(species.group)) continue;
       const label = nearbyLabel(species.labels, week);
       if (label === "n") continue;
       (labels[label] ??= []).push({
         species_key: species.species_key,
-        ...namesOf(names, species.species_key),
+        ...namesOf(species.species_key),
         group: species.group,
         // A range label is shown with the range's seasons and source.
         ...(label === "m" ? { range: species.range } : {}),
@@ -526,18 +540,30 @@ function credit(file: TermsFile): Credit {
   return { licence, licence_url, cite, credit };
 }
 
+/** A species' scientific and first common name, each `null` when the index has none. */
+interface Names {
+  scientific_name: string | null;
+  common_name: string | null;
+}
+
 /**
- * A species' scientific and first common name, from the search index.
+ * Every species' scientific and first common name, from the search index,
+ * read through once so a list of species looks each one up in one step.
  *
  * @param names Every searchable name.
- * @param key The species key.
- * @returns Its names, each `null` when the index has none.
+ * @returns A species' names by its key.
  */
-function namesOf(
+function nameIndex(
   names: readonly (readonly [string, string, string])[],
-  key: string,
-) {
-  const of = (kind: string) =>
-    names.find(([, k, species]) => species === key && k === kind)?.[0] ?? null;
-  return { scientific_name: of("scientific"), common_name: of("common") };
+): (key: string) => Names {
+  const index = new Map<string, Names>();
+  for (const [name, kind, key] of names) {
+    let held = index.get(key);
+    if (!held)
+      index.set(key, (held = { scientific_name: null, common_name: null }));
+    if (kind === "scientific") held.scientific_name ??= name;
+    else if (kind === "common") held.common_name ??= name;
+  }
+  return (key) =>
+    index.get(key) ?? { scientific_name: null, common_name: null };
 }

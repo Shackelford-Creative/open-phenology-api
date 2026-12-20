@@ -6,7 +6,7 @@ OpenPhenology's published data through
 
 **Not yet released.** A hosted server at `https://mcp.openphenology.com` and
 the full usage guide on data.openphenology.com are coming; see
-[#44](https://github.com/openphenology/openphenology-api/issues/44).
+[#44](https://github.com/Shackelford-Creative/open-phenology-api/issues/44).
 
 ## Tools
 

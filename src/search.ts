@@ -295,12 +295,17 @@ const stageLabel = (stage: SearchStage, group: string | null): string =>
 /** Days in each month of a common year; 29 February is read as 28. */
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-const NOTHING: SearchResult = {
+/**
+ * A result with nothing found, new each time so no two callers share lists.
+ *
+ * @returns The empty result.
+ */
+const nothing = (): SearchResult => ({
   zip: false,
   species: [],
   places: [],
   advanced: null,
-};
+});
 
 /**
  * Season weeks as a season, or `null` when withheld or absent.
@@ -622,7 +627,7 @@ export async function search(
   input: SearchInput = {},
 ): Promise<SearchResult> {
   const text = (input.text ?? "").trim().slice(0, 100);
-  if (/^\d{5}$/.test(text)) return { ...NOTHING, zip: true };
+  if (/^\d{5}$/.test(text)) return { ...nothing(), zip: true };
   const {
     place: chosen,
     from,
@@ -660,7 +665,7 @@ export async function search(
     group !== undefined ||
     stage !== null ||
     status !== null;
-  if (!advanced && text === "") return NOTHING;
+  if (!advanced && text === "") return nothing();
 
   const [base, names] = await Promise.all([
     basics(release),
@@ -785,7 +790,7 @@ export async function search(
   for (const r of place === "anywhere" ? all : [])
     states.set(key(r), [...(states.get(key(r)) ?? []), r]);
   return {
-    ...NOTHING,
+    ...nothing(),
     species: shown.slice(0, limit).map((r) => ({
       key: key(r),
       entry: r.entry,
@@ -1012,7 +1017,7 @@ async function byName(
       return n > 0;
     });
   return {
-    ...NOTHING,
+    ...nothing(),
     species: species.slice(0, limit ?? 50),
     places: [
       ...most(cityMatches),
