@@ -6,6 +6,8 @@ All notable changes to this package are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Removed
 
 - The exported address of OpenPhenology's non-public environment: only
@@ -360,5 +362,6 @@ First release.
 - Works in Node.js and browsers, and installs from npm or a Git commit.
 - `llms.txt`: the whole package on one page, for AI coding agents.
 
-[Unreleased]: https://github.com/Shackelford-Creative/open-phenology-api/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Shackelford-Creative/open-phenology-api/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Shackelford-Creative/open-phenology-api/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Shackelford-Creative/open-phenology-api/releases/tag/v0.1.0
