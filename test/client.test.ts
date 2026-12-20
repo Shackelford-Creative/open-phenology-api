@@ -181,6 +181,9 @@ describe("files", () => {
     expect(await release.speciesBySlug("exemplum-primum")).toBe("EX1");
     expect(await release.speciesBySlug("old-name")).toBe("EX1");
     expect(await release.speciesBySlug("unknown")).toBeNull();
+    // A name every object has is not a slug.
+    for (const slug of ["constructor", "toString", "__proto__"])
+      expect(await release.speciesBySlug(slug)).toBeNull();
   });
 
   test("reads names, groups and the files about the release", async () => {

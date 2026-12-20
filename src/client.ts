@@ -545,7 +545,13 @@ export class Release {
     const file = await this.#file<SlugsFile>("slugs.json", "slugs");
     if (!file) return null;
     const { species, redirects } = file.data;
-    return species[slug] ?? species[redirects[slug] ?? ""] ?? null;
+    // Only the file's own entries: every object also has names such as
+    // `constructor`, which are not slugs.
+    const own = (map: Readonly<Record<string, string>>, key: string) =>
+      Object.hasOwn(map, key) ? map[key] : undefined;
+    return (
+      own(species, slug) ?? own(species, own(redirects, slug) ?? "") ?? null
+    );
   }
 
   /**

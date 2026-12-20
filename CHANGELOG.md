@@ -315,6 +315,11 @@ County`, `Orleans Parish`, `Richmond city`), a state's name. `name` stays
 - The README and `llms.txt` link to the MCP server, `@openphenology/mcp`,
   and its guide, Use with AI assistants, on data.openphenology.com.
 
+### Fixed
+
+- `release.speciesBySlug()` returns `null` for a slug that is a name every
+  object has, such as `constructor`; it returned that built-in value.
+
 ## [0.1.0] - 2026-10-13
 
 First release.
