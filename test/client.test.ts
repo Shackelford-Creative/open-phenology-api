@@ -67,6 +67,26 @@ describe("release", () => {
     ).toEqual([`releases/${RELEASE}/results/us-zz/EX1.json`]);
   });
 
+  test("keeps at most maxFiles files, dropping the one read longest ago", async () => {
+    const server = await fakeServer();
+    const release = await createClient({
+      baseUrl: BASE,
+      fetch: server.fetch,
+      maxFiles: 2,
+    }).release();
+    const reads = (name: string) =>
+      server.requests.filter((p) => p.endsWith(name)).length;
+    await release.methods();
+    await release.groups();
+    // Read again, so groups.json is now the one read longest ago.
+    await release.methods();
+    await release.sources();
+    await release.methods();
+    expect(reads("methods.json")).toBe(1);
+    await release.groups();
+    expect(reads("groups.json")).toBe(2);
+  });
+
   test("refresh does nothing to a pinned release", async () => {
     const server = await fakeServer();
     const client = createClient({

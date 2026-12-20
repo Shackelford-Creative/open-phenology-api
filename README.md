@@ -224,6 +224,7 @@ Data is published in dated releases that never change.
 createClient({
   verify: true, // check every file against the release's SHA-256 list
   timeoutMs: 10_000, // per attempt; failed requests are retried twice
+  maxFiles: 500, // on a long-running server: the most files a release keeps
   signal, // an AbortSignal that cancels every request
 });
 ```

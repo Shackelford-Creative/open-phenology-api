@@ -14,6 +14,10 @@ All notable changes to this package are recorded here. The format follows
 
 ### Added
 
+- `maxFiles`, a client option: the most files a release keeps after
+  reading them, dropping the one read longest ago. There is no limit by
+  default; a long-running server, which would otherwise keep every file it
+  ever reads, sets one.
 - Data rules 1.102 (`formats.md` 1.45, ODR-2026-073): cities and their
   suburbs, the 2020 Census urban areas, as places. A city's area code is
   `ua-` and its Census urban area code (`ua-19234`). `places/1.3` adds the

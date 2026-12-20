@@ -31,7 +31,7 @@ A malformed code is a `RangeError` before any request is made.
 
 ## Client
 
-- `createClient(options?)` → `Client`. Options: `baseUrl`, `release` (pin an ID), `verify` (check SHA-256 against the manifest), `timeoutMs` (default 10000), `retries` (default 2; after network errors, 429 and 5xx), `signal`, `fetch`.
+- `createClient(options?)` → `Client`. Options: `baseUrl`, `release` (pin an ID), `verify` (check SHA-256 against the manifest), `timeoutMs` (default 10000), `retries` (default 2; after network errors, 429 and 5xx), `maxFiles` (the most files a release keeps; no limit by default, set one on a long-running server), `signal`, `fetch`.
 - `client.release({ refresh? })` → `Release`. Without `refresh`, the same release every call. `refresh: true` re-reads `current.json`; existing `Release` objects keep their own files.
 - `client.current()` → `current.json`: the current release and when it was published. `client.releases()` → every release and its status. `client.terms()` → licence (CC BY-NC 4.0, noncommercial use), how to cite and credit.
 

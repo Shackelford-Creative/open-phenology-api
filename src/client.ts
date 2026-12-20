@@ -59,6 +59,12 @@ export interface ClientOptions {
   readonly timeoutMs?: number;
   /** Extra attempts after a network error or a 429 or 5xx response. Defaults to 2. */
   readonly retries?: number;
+  /**
+   * The most files a release keeps after reading them; past it, the file
+   * read longest ago is dropped and fetched again when next asked for. No
+   * limit by default, which suits a page; set one on a long-running server.
+   */
+  readonly maxFiles?: number;
   /** Cancels every request this client makes. */
   readonly signal?: AbortSignal;
   /** The fetch implementation. Defaults to the global one. */
@@ -283,6 +289,16 @@ export class Client {
    */
   get verify(): boolean {
     return this.#options.verify ?? false;
+  }
+
+  /**
+   * The most files a release keeps.
+   *
+   * @returns The `maxFiles` option, or `Infinity`.
+   * @internal
+   */
+  get maxFiles(): number {
+    return this.#options.maxFiles ?? Infinity;
   }
 
   /**
@@ -935,19 +951,24 @@ export class Release {
 
   /**
    * Reads a release file once; later calls share the same result. A failure
-   * is not kept.
+   * is not kept, nor are more files than the client's `maxFiles`.
    *
    * @param path The file's path inside the release.
    * @param verify Whether to check it against the manifest.
    * @returns The parsed JSON, or `undefined` when it does not exist.
    */
   #read(path: string, verify: boolean): Promise<unknown> {
-    let file = this.#files.get(path);
-    if (!file) {
+    const files = this.#files;
+    let file = files.get(path);
+    if (file) files.delete(path);
+    else {
       file = this.#load(path, verify);
-      this.#files.set(path, file);
-      file.catch(() => this.#files.delete(path));
+      file.catch(() => files.delete(path));
     }
+    // Kept in the order last read, so the first is the one read longest ago.
+    files.set(path, file);
+    if (files.size > this.#client.maxFiles)
+      files.delete(files.keys().next().value as string);
     return file;
   }
 
